@@ -792,6 +792,138 @@
           <span class="copy-alert" id="copy-confirm-alert"><i data-lucide="check"></i> ¡Copiado al portapapeles!</span>
         </div>
       </div>
+
+      <!-- =================================================================
+           CHAT DE ESTRATEGIA IA · CONSULTOR CREATIVO JE (SOLO ADMIN)
+           ================================================================= -->
+      <div class="strategy-chat-card" id="ai-strategy-chat">
+        <!-- Cabecera del Chat -->
+        <div class="chat-card-header">
+          <div class="chat-identity">
+            <div class="chat-avatar-orb">
+              <i data-lucide="sparkles"></i>
+            </div>
+            <div>
+              <div class="chat-title-row">
+                <h3 class="chat-card-title">Chat Estratega IA · Contenido a Medida</h3>
+                <span class="chat-engine-badge" id="chat-engine-badge">
+                  <span class="engine-dot"></span>
+                  <span id="chat-engine-label">Estratega JE Integrado</span>
+                </span>
+              </div>
+              <p class="chat-card-subtitle">Entrenado con tu Manual de Marca, Canvas 2026, Buyer Personas y Discografía oficial</p>
+            </div>
+          </div>
+
+          <div class="chat-header-actions">
+            <button type="button" class="btn-chat-icon" id="btn-chat-settings" onclick="toggleChatSettings()" title="Conectar API de IA (Gemini / Meta)">
+              <i data-lucide="settings-2"></i>
+              <span>Conectar IA</span>
+            </button>
+            <button type="button" class="btn-chat-icon btn-chat-clear" onclick="clearStrategyChat()" title="Reiniciar conversación">
+              <i data-lucide="rotate-ccw"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel Desplegable de Configuración de IA (Privado en este navegador) -->
+        <div class="chat-settings-drawer" id="chat-settings-drawer">
+          <div class="chat-settings-grid">
+            <div class="chat-setting-field">
+              <label for="chat-provider-select">Motor de Inteligencia Artificial</label>
+              <select id="chat-provider-select" data-no-admin-state="true" onchange="onChatProviderChange()">
+                <option value="local">Estratega JE Integrado (Sin API Key · Instantáneo)</option>
+                <option value="gemini">Google Gemini 2.5 Flash (Recomendado · Funciona en GitHub Pages)</option>
+                <option value="meta">Meta AI · Muse Spark (Requiere facturación en dev.meta.ai)</option>
+              </select>
+            </div>
+
+            <div class="chat-setting-field" id="chat-apikey-field">
+              <label for="chat-api-key-input" id="chat-apikey-label">API Key (se guarda solo en tu navegador)</label>
+              <div class="chat-apikey-wrap">
+                <input type="password" id="chat-api-key-input" data-no-admin-state="true" placeholder="Pega aquí tu API Key..." autocomplete="off">
+                <button type="button" class="btn-toggle-chat-key" onclick="toggleChatKeyVisibility()" title="Mostrar/ocultar llave">
+                  <i data-lucide="eye"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-settings-footer">
+            <p class="chat-settings-hint" id="chat-settings-hint">
+              <i data-lucide="shield-check"></i>
+              <span>Tu clave nunca se sube a GitHub ni es visible en Modo Vista. Puedes obtener una clave gratuita de Gemini en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</span>
+            </p>
+            <div class="chat-settings-btns">
+              <button type="button" class="btn-secondary btn-sm" onclick="toggleChatSettings()">Cerrar</button>
+              <button type="button" class="btn-primary btn-sm" onclick="saveChatSettings()">
+                <i data-lucide="check"></i> Guardar Motor
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filtros Rápidos de Contexto -->
+        <div class="chat-context-bar">
+          <div class="chat-context-group">
+            <span class="context-pill-label"><i data-lucide="user"></i> Audiencia:</span>
+            <select id="chat-ctx-persona" data-no-admin-state="true" class="chat-mini-select">
+              <option value="auto">Automática (según tu mensaje)</option>
+              <option value="Mateo (23 años · El Adorador Herido)">Mateo · Adorador Herido</option>
+              <option value="David (27 años · Músico & Líder de Alabanza)">David · Músico & Líder</option>
+              <option value="Sofía (21 años · Universitaria & Creativa)">Sofía · Universitaria</option>
+              <option value="Pastor Andrés (44 años · Líder Pastoral / Eventos)">Pastor Andrés · Iglesias</option>
+            </select>
+          </div>
+          <div class="chat-context-group">
+            <span class="context-pill-label"><i data-lucide="smartphone"></i> Canal:</span>
+            <select id="chat-ctx-platform" data-no-admin-state="true" class="chat-mini-select">
+              <option value="auto">Instagram + Facebook</option>
+              <option value="Instagram Reels (9:16)">Instagram Reels</option>
+              <option value="Instagram Carrusel (Educativo / Guardados)">IG Carrusel</option>
+              <option value="Instagram Stories (Comunidad / Conversión)">IG Stories</option>
+              <option value="Facebook Video (Horizontal / Pastores & Comunidad)">Facebook Video</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Historial de Mensajes -->
+        <div class="chat-messages-area" id="chat-messages-area">
+          <!-- Mensajes renderizados dinámicamente por app.js -->
+        </div>
+
+        <!-- Sugerencias Rápidas -->
+        <div class="chat-quick-prompts" id="chat-quick-prompts">
+          <button type="button" class="quick-prompt-chip" onclick="useQuickPrompt('Diséñame una campaña de 7 días en Instagram para impulsar Abba Padre enfocada en Mateo (el adorador herido).')">
+            <i data-lucide="flame"></i> Campaña 7 días para "Abba Padre"
+          </button>
+          <button type="button" class="quick-prompt-chip" onclick="useQuickPrompt('Dame 3 ideas de Reels con guión completo para atraer clientes de producción musical ($10,000 MXN) con Cyborg Records.')">
+            <i data-lucide="sliders"></i> Reels para clientes Cyborg Records
+          </button>
+          <button type="button" class="quick-prompt-chip" onclick="useQuickPrompt('Crea una estrategia de video en Facebook para conectar con Pastores y agendar noches de adoración ($15,000 MXN).')">
+            <i data-lucide="church"></i> Video Facebook para Pastores y fechas
+          </button>
+          <button type="button" class="quick-prompt-chip" onclick="useQuickPrompt('Ayúdame a escribir un Reel vulnerable contando mi llamado en Culiacán a los 12 años y cómo sanar heridas de iglesia sin sonar religioso.')">
+            <i data-lucide="heart-handshake"></i> Guión vulnerable: Culiacán & sanidad
+          </button>
+        </div>
+
+        <!-- Área de Escritura -->
+        <form class="chat-composer" id="chat-composer-form" onsubmit="handleChatSubmit(event)">
+          <textarea
+            id="chat-user-input"
+            data-no-admin-state="true"
+            rows="1"
+            placeholder="Describe qué quieres lograr (ej: 'Estrategia para lanzar versión acústica de Mi Corazón el próximo viernes')..."
+            onkeydown="handleChatInputKeydown(event)"
+            oninput="autoResizeChatInput(this)"
+          ></textarea>
+          <button type="submit" class="btn-chat-send" id="btn-chat-send" title="Enviar consulta">
+            <i data-lucide="send"></i>
+            <span>Generar</span>
+          </button>
+        </form>
+      </div>
     </section>
 
     <!-- ===================================================================

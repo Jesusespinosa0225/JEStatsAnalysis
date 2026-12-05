@@ -30,6 +30,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // 6. Cargar Idea Inicial de Contenido
   generateRandomIdea();
 
+  // 6.5 Inicializar Chat Estratega IA (en Generador 1/3)
+  initStrategyChat();
+
   // 7. Inicializar Sistema Dual (Modo Visualización vs. Modo Administrador)
   initAdminSystem();
 });
@@ -710,8 +713,8 @@ function initAdminSystem() {
     });
   });
 
-  // Guardar estado en cambios de inputs cuando se está en modo Admin
-  const mainInputs = document.querySelectorAll('.app-main-content input');
+  // Guardar estado en cambios de inputs cuando se está en modo Admin (excluyendo controles del Chat IA)
+  const mainInputs = document.querySelectorAll('.app-main-content input:not([data-no-admin-state="true"])');
   mainInputs.forEach((inp, idx) => {
     if (!inp.id) {
       inp.id = 'auto-input-' + idx;
@@ -743,11 +746,16 @@ function applyAdminMode(enableAdmin) {
   document.body.classList.toggle('mode-admin', enableAdmin);
   document.body.classList.toggle('mode-viewer', !enableAdmin);
 
-  // 1. Habilitar o deshabilitar inputs dentro de <main>
-  const mainInputs = document.querySelectorAll('.app-main-content input');
+  // 1. Habilitar o deshabilitar inputs, textareas y selects dentro de <main>
+  const mainInputs = document.querySelectorAll('.app-main-content input, .app-main-content textarea');
   mainInputs.forEach(inp => {
     inp.disabled = !enableAdmin;
     inp.readOnly = !enableAdmin;
+  });
+
+  const mainSelects = document.querySelectorAll('.app-main-content select');
+  mainSelects.forEach(sel => {
+    sel.disabled = !enableAdmin;
   });
 
   // 2. Habilitar o deshabilitar edición directa en textos clave
@@ -857,8 +865,8 @@ window.saveAllAdminChanges = function(showToastNotification = true) {
     texts: {}
   };
 
-  // Guardar inputs de números y texto
-  document.querySelectorAll('.app-main-content input').forEach(inp => {
+  // Guardar inputs de números y texto (excluyendo controles privados del Chat IA)
+  document.querySelectorAll('.app-main-content input:not([data-no-admin-state="true"])').forEach(inp => {
     if (inp.type === 'checkbox') {
       state.checkboxes[inp.id] = inp.checked;
     } else {
@@ -944,5 +952,792 @@ function showAdminToast(message) {
   setTimeout(() => {
     toast.classList.remove('show');
   }, 3200);
+}
+
+/* =====================================================================
+   11. CHAT ESTRATEGA IA · CONSULTOR CREATIVO DE CONTENIDO (SOLO ADMIN)
+   ===================================================================== */
+const CHAT_CONFIG_KEY = 'je_strategy_chat_config_v1';
+const CHAT_HISTORY_KEY = 'je_strategy_chat_history_v1';
+
+const JE_STRATEGIST_SYSTEM_PROMPT = `Eres el Estratega Creativo y Director de Marketing Digital personal de Jesús Espinosa (cantautor cristiano, adorador y productor musical en México).
+
+IDENTIDAD Y ESENCIA DE MARCA:
+- Lema principal: "La esencia es el servicio y la meta es la adoración." / "La música no es el destino, es el medio."
+- Historia personal: Llamado a misiones a los 12 años en Culiacán, Sinaloa al ver necesidad extrema y adicciones; creció en la iglesia; atravesó heridas profundas con el liderazgo eclesiástico y hoy ministra desde la honestidad y la sanidad sin religiosidad ni juicio.
+- Estética y personalidad: Viste de negro, usa lentes, ama el café, el clima frío, la guitarra acústica, la tecnología y el sonido orgánico/íntimo de alta excelencia. Manual visual: fondo oscuro (#08080a), blanco hueso (#E2E4E3), azul profundo (#00205B), carmesí sobrio (#670001). Iluminación lateral cálida, cero clichés religiosos saturados.
+
+BUSINESS MODEL CANVAS 2026:
+- Público foco: Jóvenes y adultos hispanohablantes (22-30 años) con poca interacción con la iglesia o heridos por cultura religiosa condenatoria.
+- Alianzas: MAP Universidad, Cyborg Records, Talento para Dios, Iglesias.
+- Servicios y estructura económica: Producción musical ($10,000 MXN por canción en Cyborg Records), Conciertos / Noches de Adoración ($15,000 MXN por fecha, con Rider Técnico profesional), Presupuesto de marketing/pauta ($8,500 MXN/mes).
+
+DISCOGRAFÍA OFICIAL (Spotify):
+1. "Abba Padre" (4:41) — Ideal para Mateo (Adoración íntima, sanidad del corazón).
+2. "Mi Corazón - Acoustic Version" (3:01) — Ideal para Sofía y Mateo (Vulnerabilidad, paz en ansiedad).
+3. "Ven Jesús" (3:12) — Ideal para David y Pastor Andrés (Congregacional, iglesias).
+4. "Camino a Marte" (2:21) — Ideal para audiencia joven (Pop fresco, fe cotidiana).
+
+BUYER PERSONAS 360°:
+- Mateo (23 años, El Adorador Herido): Consume IG Reels de noche (22:00-01:00) con audífonos, guarda devocionales en silencio, manda DMs cuando algo lo quiebra.
+- David (27 años, Músico & Líder de Alabanza): Busca acordes/voicings, tips de Logic Pro, producción en Cyborg Records y canciones tocables en iglesia.
+- Sofía (21 años, Universitaria & Creativa): Sensible a la estética limpia, tipografía cuidada, frases breves y honestas para compartir en Stories.
+- Pastor Andrés (44 años, Líder Pastoral / Eventos): Vive en Facebook y WhatsApp, busca salmistas con doctrina sana, testimonio íntegro y video horizontal de 3-5 min en vivo para agendar fechas.
+
+REGLAS ESTRATÉGICAS:
+- Aplica la Regla 1/3 (33.3% Marca/Música, 33.3% Educativo/Producción, 33.3% Comunitario/Testimonio).
+- Prioriza retención en 0-3 segundos (>65%), Guardados, Compartidos y DMs por encima de likes vacíos.
+- Siempre responde en español claro, directo, accionable y muy específico para Jesús Espinosa.
+- Cuando propongas una estrategia o guión, organiza tu respuesta con subtítulos claros (###): Objetivo & Audiencia, 3 Opciones de Gancho (0-3s), Guión Visual & Sonoro, Copy AIDA listo para publicar, CTA de Alto Valor, Horario + Formato y Métrica/Prueba A/B.`;
+
+let chatConfig = {
+  provider: 'local',
+  apiKey: ''
+};
+
+let chatMessages = [];
+let isChatGenerating = false;
+let lastLocalTopicContext = {
+  song: 'Abba Padre',
+  persona: 'Mateo (23 años · El Adorador Herido)',
+  platform: 'Instagram Reels (9:16)',
+  goal: 'worship'
+};
+
+function initStrategyChat() {
+  const messagesArea = document.getElementById('chat-messages-area');
+  if (!messagesArea) return;
+
+  // Cargar configuración guardada en localStorage
+  try {
+    const savedCfg = localStorage.getItem(CHAT_CONFIG_KEY);
+    if (savedCfg) {
+      const parsed = JSON.parse(savedCfg);
+      chatConfig.provider = parsed.provider || 'local';
+      chatConfig.apiKey = parsed.apiKey || '';
+    }
+  } catch (e) {
+    console.warn('No se pudo leer configuración de chat:', e);
+  }
+
+  // Sincronizar UI de configuración
+  const providerSel = document.getElementById('chat-provider-select');
+  const keyInput = document.getElementById('chat-api-key-input');
+  if (providerSel) providerSel.value = chatConfig.provider;
+  if (keyInput) keyInput.value = chatConfig.apiKey;
+  onChatProviderChange();
+  updateChatEngineBadge();
+
+  // Cargar historial previo o mostrar bienvenida
+  try {
+    const savedHist = localStorage.getItem(CHAT_HISTORY_KEY);
+    if (savedHist) {
+      const parsedHist = JSON.parse(savedHist);
+      if (Array.isArray(parsedHist) && parsedHist.length > 0) {
+        chatMessages = parsedHist;
+      }
+    }
+  } catch (e) {
+    console.warn('No se pudo leer historial de chat:', e);
+  }
+
+  if (chatMessages.length === 0) {
+    chatMessages.push({
+      role: 'assistant',
+      engine: 'Estratega JE',
+      text: `¡Hola Jesús! Soy tu **Consultor Creativo IA** entrenado con tu Manual de Marca, tu Canvas 2026, tus 4 Buyer Personas y tu discografía oficial en Spotify.\n\nDime exactamente qué quieres lograr hoy —por ejemplo, impulsar **Abba Padre**, atraer clientes de producción a **Cyborg Records**, conseguir fechas con **Pastores en Facebook**, o estructurar un guión vulnerable sobre tu historia— y te armo la estrategia lista para grabar.\n\n> Tip: Ya puedes chatear ahora mismo con el **Estratega JE Integrado**, o hacer clic en **"Conectar IA"** arriba para enlazar tu clave gratuita de **Google Gemini 2.5 Flash** o **Meta AI**.`,
+      timestamp: formatChatTime(new Date())
+    });
+  }
+
+  renderChatMessages();
+}
+
+function formatChatTime(date) {
+  return date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+}
+
+function updateChatEngineBadge() {
+  const badge = document.getElementById('chat-engine-badge');
+  const label = document.getElementById('chat-engine-label');
+  if (!badge || !label) return;
+
+  if (chatConfig.provider === 'gemini' && chatConfig.apiKey.trim()) {
+    badge.classList.add('engine-live');
+    label.innerText = 'Gemini 2.5 Flash · IA en Vivo';
+  } else if (chatConfig.provider === 'meta' && (chatConfig.apiKey.trim() || isLocalServerHost())) {
+    badge.classList.add('engine-live');
+    label.innerText = 'Meta AI · Muse Spark';
+  } else {
+    badge.classList.remove('engine-live');
+    label.innerText = 'Estratega JE Integrado';
+  }
+}
+
+function isLocalServerHost() {
+  return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+}
+
+window.toggleChatSettings = function () {
+  const drawer = document.getElementById('chat-settings-drawer');
+  const btn = document.getElementById('btn-chat-settings');
+  if (!drawer) return;
+  const isOpen = drawer.classList.toggle('open');
+  if (btn) btn.classList.toggle('active-settings', isOpen);
+  if (window.lucide) window.lucide.createIcons();
+};
+
+window.onChatProviderChange = function () {
+  const providerSel = document.getElementById('chat-provider-select');
+  const keyField = document.getElementById('chat-apikey-field');
+  const keyLabel = document.getElementById('chat-apikey-label');
+  const keyInput = document.getElementById('chat-api-key-input');
+  const hint = document.getElementById('chat-settings-hint');
+  if (!providerSel) return;
+
+  const val = providerSel.value;
+  if (val === 'local') {
+    if (keyField) keyField.style.opacity = '0.45';
+    if (keyInput) keyInput.placeholder = 'No se requiere API Key en modo integrado';
+    if (hint) {
+      hint.innerHTML = '<i data-lucide="shield-check"></i><span>El modo integrado funciona 100% gratis sin API Key usando tu contexto de marca JE. Para respuestas generativas abiertas en vivo, elige <strong>Google Gemini 2.5 Flash</strong>.</span>';
+    }
+  } else if (val === 'gemini') {
+    if (keyField) keyField.style.opacity = '1';
+    if (keyLabel) keyLabel.innerText = 'Google Gemini API Key (solo en tu navegador)';
+    if (keyInput) keyInput.placeholder = 'AIzaSy...';
+    if (hint) {
+      hint.innerHTML = '<i data-lucide="shield-check"></i><span>Tu clave nunca se sube a GitHub. Crea una clave gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> y pégala aquí.</span>';
+    }
+  } else if (val === 'meta') {
+    if (keyField) keyField.style.opacity = '1';
+    if (keyLabel) keyLabel.innerText = isLocalServerHost()
+      ? 'Meta AI Key (opcional en localhost, ya cargada en server.py)'
+      : 'Meta AI Key (LLM_... solo en tu navegador)';
+    if (keyInput) keyInput.placeholder = 'LLM_1857...';
+    if (hint) {
+      hint.innerHTML = '<i data-lucide="info"></i><span>Meta AI requiere facturación activa en <a href="https://dev.meta.ai/billing/?team_id=2505415289983948" target="_blank" rel="noopener">dev.meta.ai/billing</a>. Si aún no está activa, el chat usará el Estratega Integrado automáticamente.</span>';
+    }
+  }
+
+  if (window.lucide) window.lucide.createIcons();
+};
+
+window.toggleChatKeyVisibility = function () {
+  const input = document.getElementById('chat-api-key-input');
+  if (!input) return;
+  input.type = input.type === 'password' ? 'text' : 'password';
+};
+
+window.saveChatSettings = function () {
+  const providerSel = document.getElementById('chat-provider-select');
+  const keyInput = document.getElementById('chat-api-key-input');
+  if (!providerSel) return;
+
+  const selectedProvider = providerSel.value;
+  const enteredKey = keyInput ? keyInput.value.trim() : '';
+
+  if (selectedProvider === 'gemini' && !enteredKey) {
+    showAdminToast('Pega tu Google Gemini API Key para activar Gemini en vivo.');
+    if (keyInput) keyInput.focus();
+    return;
+  }
+
+  chatConfig = {
+    provider: selectedProvider,
+    apiKey: enteredKey
+  };
+
+  try {
+    localStorage.setItem(CHAT_CONFIG_KEY, JSON.stringify(chatConfig));
+  } catch (e) {
+    console.error('Error guardando configuración de chat:', e);
+  }
+
+  updateChatEngineBadge();
+  toggleChatSettings();
+  showAdminToast(
+    selectedProvider === 'gemini'
+      ? 'Gemini 2.5 Flash conectado en tu navegador.'
+      : selectedProvider === 'meta'
+        ? 'Motor Meta AI guardado.'
+        : 'Estratega JE Integrado activado.'
+  );
+};
+
+window.clearStrategyChat = function () {
+  chatMessages = [{
+    role: 'assistant',
+    engine: 'Estratega JE',
+    text: `Conversación reiniciada. ¿Qué estrategia de contenido diseñamos hoy para **Jesús Espinosa**?`,
+    timestamp: formatChatTime(new Date())
+  }];
+  saveChatHistory();
+  renderChatMessages();
+};
+
+window.useQuickPrompt = function (promptText) {
+  const textarea = document.getElementById('chat-user-input');
+  if (!textarea || isChatGenerating) return;
+  textarea.value = promptText;
+  autoResizeChatInput(textarea);
+  textarea.focus();
+  handleChatSubmit(new Event('submit'));
+};
+
+window.autoResizeChatInput = function (el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+};
+
+window.handleChatInputKeydown = function (event) {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    handleChatSubmit(event);
+  }
+};
+
+function saveChatHistory() {
+  try {
+    const trimmed = chatMessages.slice(-30);
+    localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(trimmed));
+  } catch (e) {
+    console.warn('No se pudo guardar historial de chat:', e);
+  }
+}
+
+function escapeHtmlSafe(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderChatMarkdown(rawText) {
+  const safe = escapeHtmlSafe(rawText);
+  const lines = safe.split('\n');
+  let html = '';
+  let inUl = false;
+  let inOl = false;
+
+  const formatInline = (line) => line
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*]+?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/`([^`]+?)`/g, '<code>$1</code>');
+
+  const closeLists = () => {
+    if (inUl) { html += '</ul>'; inUl = false; }
+    if (inOl) { html += '</ol>'; inOl = false; }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    if (!line) {
+      closeLists();
+      continue;
+    }
+
+    if (/^#{1,4}\s+/.test(line)) {
+      closeLists();
+      html += `<h4>${formatInline(line.replace(/^#{1,4}\s+/, ''))}</h4>`;
+      continue;
+    }
+
+    if (/^&gt;\s?/.test(line)) {
+      closeLists();
+      html += `<blockquote>${formatInline(line.replace(/^&gt;\s?/, ''))}</blockquote>`;
+      continue;
+    }
+
+    if (/^[-•*]\s+/.test(line)) {
+      if (inOl) { html += '</ol>'; inOl = false; }
+      if (!inUl) { html += '<ul>'; inUl = true; }
+      html += `<li>${formatInline(line.replace(/^[-•*]\s+/, ''))}</li>`;
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(line)) {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      if (!inOl) { html += '<ol>'; inOl = true; }
+      html += `<li>${formatInline(line.replace(/^\d+\.\s+/, ''))}</li>`;
+      continue;
+    }
+
+    closeLists();
+    html += `<p>${formatInline(line)}</p>`;
+  }
+
+  closeLists();
+  return html;
+}
+
+function renderChatMessages() {
+  const area = document.getElementById('chat-messages-area');
+  if (!area) return;
+
+  area.innerHTML = chatMessages.map((msg, idx) => {
+    const isUser = msg.role === 'user';
+    const renderedContent = isUser
+      ? `<p>${escapeHtmlSafe(msg.text).replace(/\n/g, '<br>')}</p>`
+      : renderChatMarkdown(msg.text);
+
+    const metaHtml = isUser
+      ? `<div class="chat-msg-meta"><span>Tú · ${msg.timestamp || ''}</span></div>`
+      : `<div class="chat-msg-meta">
+           <span>${escapeHtmlSafe(msg.engine || 'Estratega JE')} · ${msg.timestamp || ''}</span>
+           <button type="button" class="btn-copy-chat-msg" onclick="copyChatMessage(${idx})">
+             <i data-lucide="copy"></i> Copiar estrategia
+           </button>
+         </div>`;
+
+    return `
+      <div class="chat-msg ${isUser ? 'msg-user' : 'msg-assistant'}">
+        <div class="chat-bubble">${renderedContent}</div>
+        ${metaHtml}
+      </div>
+    `;
+  }).join('');
+
+  if (isChatGenerating) {
+    area.innerHTML += `
+      <div class="chat-msg msg-assistant" id="chat-typing-bubble">
+        <div class="chat-bubble">
+          <div class="chat-typing-dots"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (window.lucide) window.lucide.createIcons();
+  area.scrollTop = area.scrollHeight;
+}
+
+window.copyChatMessage = function (index) {
+  const msg = chatMessages[index];
+  if (!msg) return;
+  navigator.clipboard.writeText(msg.text).then(() => {
+    showAdminToast('Estrategia copiada al portapapeles.');
+  });
+};
+
+window.handleChatSubmit = async function (event) {
+  if (event && event.preventDefault) event.preventDefault();
+  if (isChatGenerating) return;
+
+  const textarea = document.getElementById('chat-user-input');
+  const sendBtn = document.getElementById('btn-chat-send');
+  if (!textarea) return;
+
+  const userText = textarea.value.trim();
+  if (!userText) return;
+
+  const personaSel = document.getElementById('chat-ctx-persona');
+  const platformSel = document.getElementById('chat-ctx-platform');
+  const ctxPersona = personaSel ? personaSel.value : 'auto';
+  const ctxPlatform = platformSel ? platformSel.value : 'auto';
+
+  chatMessages.push({
+    role: 'user',
+    text: userText,
+    timestamp: formatChatTime(new Date())
+  });
+
+  textarea.value = '';
+  textarea.style.height = 'auto';
+  isChatGenerating = true;
+  if (sendBtn) sendBtn.disabled = true;
+  renderChatMessages();
+
+  try {
+    const reply = await getStrategyChatReply(userText, ctxPersona, ctxPlatform);
+    chatMessages.push({
+      role: 'assistant',
+      engine: reply.engine,
+      text: reply.text,
+      timestamp: formatChatTime(new Date())
+    });
+  } catch (err) {
+    console.error('Error en chat de estrategia:', err);
+    const fallback = generateLocalStrategicReply(userText, ctxPersona, ctxPlatform);
+    chatMessages.push({
+      role: 'assistant',
+      engine: 'Estratega JE (Respaldo)',
+      text: `> Nota técnica: ${err.message}. Mientras tanto, aquí tienes la estrategia armada con el motor integrado:\n\n${fallback}`,
+      timestamp: formatChatTime(new Date())
+    });
+  } finally {
+    isChatGenerating = false;
+    if (sendBtn) sendBtn.disabled = false;
+    saveChatHistory();
+    renderChatMessages();
+  }
+};
+
+async function getStrategyChatReply(userText, ctxPersona, ctxPlatform) {
+  const contextPrefix = [];
+  if (ctxPersona !== 'auto') contextPrefix.push(`Buyer Persona prioritario: ${ctxPersona}`);
+  if (ctxPlatform !== 'auto') contextPrefix.push(`Canal/Formato prioritario: ${ctxPlatform}`);
+  const enrichedPrompt = contextPrefix.length
+    ? `[Contexto seleccionado: ${contextPrefix.join(' | ')}]\n\nSolicitud: ${userText}`
+    : userText;
+
+  // 1. Google Gemini 2.5 Flash (CORS directo -> funciona en GitHub Pages y local)
+  if (chatConfig.provider === 'gemini' && chatConfig.apiKey.trim()) {
+    const text = await callGeminiStrategyAPI(enrichedPrompt, chatConfig.apiKey.trim());
+    return { engine: 'Gemini 2.5 Flash · IA en Vivo', text };
+  }
+
+  // 2. Meta AI (Proxy local en localhost o directo en GitHub Pages)
+  if (chatConfig.provider === 'meta' && (chatConfig.apiKey.trim() || isLocalServerHost())) {
+    const text = await callMetaStrategyAPI(enrichedPrompt, chatConfig.apiKey.trim());
+    return { engine: 'Meta AI · Muse Spark', text };
+  }
+
+  // 3. Estratega JE Integrado (instantáneo, sin API Key)
+  await new Promise(resolve => setTimeout(resolve, 420));
+  const localText = generateLocalStrategicReply(userText, ctxPersona, ctxPlatform);
+  return { engine: 'Estratega JE Integrado', text: localText };
+}
+
+async function callGeminiStrategyAPI(enrichedPrompt, apiKey) {
+  const historyForAPI = chatMessages
+    .slice(-12, -1) // excluir el último user message que enviaremos enriquecido
+    .filter(m => m.role === 'user' || m.role === 'assistant')
+    .map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.text }]
+    }));
+
+  historyForAPI.push({
+    role: 'user',
+    parts: [{ text: enrichedPrompt }]
+  });
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: JE_STRATEGIST_SYSTEM_PROMPT }] },
+      contents: historyForAPI,
+      generationConfig: {
+        temperature: 0.75,
+        maxOutputTokens: 2048
+      }
+    })
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    const msg = data?.error?.message || `Error HTTP ${res.status} al conectar con Gemini`;
+    throw new Error(msg);
+  }
+
+  const replyText = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '';
+  if (!replyText) throw new Error('Gemini no devolvió texto en la respuesta.');
+  return replyText;
+}
+
+async function callMetaStrategyAPI(enrichedPrompt, apiKey) {
+  const apiMessages = [
+    { role: 'system', content: JE_STRATEGIST_SYSTEM_PROMPT },
+    ...chatMessages.slice(-10, -1).map(m => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: m.text
+    })),
+    { role: 'user', content: enrichedPrompt }
+  ];
+
+  // Si estamos en servidor local y no se pegó key manual, usar proxy /api/chat
+  if (isLocalServerHost() && !apiKey) {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'meta', messages: apiMessages })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data.error || `Error HTTP ${res.status} en Meta AI`);
+    }
+    return data.reply;
+  }
+
+  const res = await fetch('https://api.meta.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'muse-spark-1.3',
+      messages: apiMessages,
+      temperature: 0.75
+    })
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    const errCode = data?.error?.code || '';
+    if (errCode === 'billing_not_configured') {
+      throw new Error('Tu cuenta de Meta AI aún requiere activar facturación en dev.meta.ai/billing/?team_id=2505415289983948');
+    }
+    throw new Error(data?.error?.message || `Error HTTP ${res.status} en Meta AI`);
+  }
+
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) throw new Error('Meta AI no devolvió contenido.');
+  return content;
+}
+
+function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
+  const q = rawQuery.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  // Detección de canción mencionada
+  let song = null;
+  if (q.includes('abba')) song = 'Abba Padre';
+  else if (q.includes('mi corazon') || q.includes('acustic')) song = 'Mi Corazón - Acoustic Version';
+  else if (q.includes('ven jesus')) song = 'Ven Jesús';
+  else if (q.includes('marte')) song = 'Camino a Marte';
+
+  // Detección de objetivo / tema
+  const isCyborg = /cyborg|producc|cliente|estudio|mezcla|logic|10,?000|productor/.test(q);
+  const isPastor = /pastor|iglesia|evento|concierto|fecha|15,?000|rider|booking|facebook/.test(q);
+  const isTestimony = /culiacan|testimonio|herida|vulnerable|iglesia.*herid|12 anos|mision|rechazo|religios/.test(q);
+  const isCampaign = /7 dias|semana|campana|lanzamiento|calendario|plan|pre-?save|estrategia completa/.test(q);
+  const isAds = /pauta|ads|anuncio|8,?500|presupuesto|invertir|trafico/.test(q);
+  const isHooksOnly = /mas ganchos|otros ganchos|solo ganchos|hooks|retencion|3 segundos/.test(q);
+  const isShorter = /mas corto|resum|breve|version corta|stories|historia/.test(q);
+
+  // Determinar Buyer Persona
+  let persona = ctxPersona !== 'auto' ? ctxPersona : null;
+  if (!persona) {
+    if (q.includes('mateo') || isTestimony || song === 'Abba Padre') {
+      persona = 'Mateo (23 años · El Adorador Herido)';
+    } else if (q.includes('david') || isCyborg || q.includes('musico') || q.includes('acorde')) {
+      persona = 'David (27 años · Músico & Líder de Alabanza)';
+    } else if (q.includes('sofia') || q.includes('universit') || song === 'Mi Corazón - Acoustic Version' || song === 'Camino a Marte') {
+      persona = 'Sofía (21 años · Universitaria & Creativa)';
+    } else if (isPastor || song === 'Ven Jesús') {
+      persona = 'Pastor Andrés (44 años · Líder Pastoral / Eventos)';
+    } else {
+      persona = lastLocalTopicContext.persona;
+    }
+  }
+
+  // Determinar Canal / Formato
+  let platform = ctxPlatform !== 'auto' ? ctxPlatform : null;
+  if (!platform) {
+    if (q.includes('facebook') || isPastor) platform = 'Facebook Video (Horizontal 3–4 min) + Reel resumen';
+    else if (q.includes('carrusel')) platform = 'Instagram Carrusel (7 slides · Guardados)';
+    else if (q.includes('storie') || q.includes('historia')) platform = 'Secuencia de 4 Instagram Stories (Conversión)';
+    else platform = 'Instagram Reels + Facebook Reels (9:16)';
+  }
+
+  const activeSong = song || (isPastor ? 'Ven Jesús' : isCyborg ? 'Abba Padre (Sesión Logic Pro)' : lastLocalTopicContext.song);
+
+  // Actualizar memoria de contexto local
+  lastLocalTopicContext = {
+    song: activeSong,
+    persona,
+    platform,
+    goal: isCyborg ? 'cyborg' : isPastor ? 'pastor' : isTestimony ? 'testimony' : isAds ? 'ads' : 'worship'
+  };
+
+  // Rama A: Solicitud de ganchos extra / retención
+  if (isHooksOnly) {
+    return `### 5 Ganchos de Alta Retención (0–3s) · ${activeSong}
+**Audiencia:** ${persona} | **Canal:** ${platform}
+
+1. **Vulnerabilidad directa (Mateo):** *"Si llevas meses sin poder orar porque sientes que Dios está decepcionado contigo, escucha estos 20 segundos..."*
+2. **Ruptura de patrón (Testimonio):** *"Crecí en la iglesia, me hirieron líderes que admiraba, y casi dejo la música para siempre..."*
+3. **Autoridad técnica (David / Cyborg):** *"Este solo detalle en la guitarra acústica hace que tu canción suene íntima y no como worship genérico."*
+4. **Estética + Emoción (Sofía):** *"POV: 11:30 PM, café caliente, audífonos puestos y una oración que no necesitaba palabras perfectas."*
+5. **Enfoque Pastoral (Pastor Andrés):** *"La música no es el destino, es el medio. Así suena cuando una iglesia canta sin espectáculo."*
+
+### Regla de Oro de Retención
+- **Texto en pantalla** en el segundo 0.2 (tipografía blanca limpia \`#E2E4E3\` sobre fondo oscuro \`#08080a\`), máximo 9 palabras.
+- **Corte visual o entrada de voz/guitarra** antes del segundo 2.5 para sostener >65% de retención.
+- **Prueba A/B recomendada:** Lanza el Gancho #1 vs. Gancho #2 con el mismo fragmento de audio y evalúa la tasa de Guardados en el **Laboratorio A/B**.`;
+  }
+
+  // Rama B: Adaptación a versión corta / Stories
+  if (isShorter) {
+    return `### Secuencia Express de 4 Stories · ${activeSong}
+**Audiencia:** ${persona}
+
+1. **Story 1 (Gancho emocional — 7 seg):** Foto oscura con taza de café y guitarra desenfocada. Texto: *"¿Alguna vez sentiste que tenías que fingir que todo estaba bien para poder adorar?"* + Sticker de encuesta (\`Sí, muchas veces\` / \`Me pasa hoy\`).
+2. **Story 2 (Micro-historia — 12 seg):** Video selfie con luz cálida lateral hablando suave: *"A mí también me pasó. Por eso nació ${activeSong}: para recordar que la esencia es el servicio y Dios no busca perfección, busca verdad."*
+3. **Story 3 (Muestra sonora — 15 seg):** Clip del coro de **${activeSong}** con letra sincronizada en blanco hueso y enlace directo a Spotify.
+4. **Story 4 (Conversión / DM — 10 seg):** Caja de preguntas: *"Déjame tu petición o dime qué estás atravesando esta semana. Hoy oro por ti."*
+
+### KPI Principal
+- **Tasa de respuesta en DM y clics al sticker de Spotify** (meta: >4% sobre vistas de Story 1).`;
+  }
+
+  // Rama C: Producción Musical / Cyborg Records ($10,000 MXN)
+  if (isCyborg) {
+    return `### Estrategia de Captación B2B · Producción Musical (Cyborg Records)
+**Objetivo:** Generar leads calificados para producción musical (**$10,000 MXN / canción**) sin sonar comercial.
+**Buyer Persona:** ${persona} | **Pilar 1/3:** Educativo (33.3%) | **Formato:** ${platform}
+
+### 3 Opciones de Gancho (0–3s)
+- **Opción A (Antes/Después):** *"Así sonaba una nota de voz grabada en celular... y así terminó tras producirla en Cyborg Records."*
+- **Opción B (Error común):** *"Por qué tu canción cristiana suena 'plana' aunque tengas buena voz (y cómo lo arreglamos en Logic Pro)."*
+- **Opción C (Autoridad orgánica):** *"3 capas de guitarra acústica que transforman un coro íntimo en sonido de estudio profesional."*
+
+### Guión Visual & Sonoro (35–45 segundos)
+1. **0–3s:** Pantalla dividida: arriba tu celular con nota de voz cruda, abajo la sesión de Logic Pro con pista abierta y luz sobria oscura.
+2. **3–18s:** Explica 2 decisiones concretas de producción (ej: doble toma de guitarra paneada L/R + compresión paralela cálida en voz + pad atmosférico sutil sin tapar la vulnerabilidad).
+3. **18–35s:** Drop del coro final ya mezclado y masterizado mientras asientes con audífonos en el estudio (vestimenta negra, lentes, estética JE).
+4. **35–42s:** Cierre directo a cámara: *"Tu canción merece excelencia técnica sin perder el corazón de adoración."*
+
+### Copy AIDA Listo para Publicar
+> Muchas canciones nacen en un cuarto con una guitarra y un celular, pero se quedan guardadas porque "no suenan profesionales".
+>
+> En **Cyborg Records** trabajamos con una sola filosofía: la técnica sirve al mensaje, nunca lo reemplaza. Cuidamos cada frecuencia para que tu canción mantenga su alma íntima pero compita con los estándares actuales de Spotify.
+>
+> ¿Tienes una canción guardada en tus notas de voz que necesita ver la luz este año?
+>
+> Comenta **"PRODUCIR"** y te envío por DM el desglose de producción, tiempos de entrega y cómo trabajamos tu sencillo. 🎛️🎸
+
+### Horario, CTA & Métrica Clave
+- **Horario óptimo:** Lunes o Jueves, **19:30 hrs (CDMX)** (hora en que músicos y líderes de alabanza salen de ensayo/trabajo).
+- **CTA de Alto Valor:** Palabra clave en comentarios (\`"PRODUCIR"\`) para disparar conversación en DM y enviar demo + cotización ($10,000 MXN).
+- **Meta de prueba:** >5% de tasa de Guardados y mínimo 8 DMs calificados en 72 horas.`;
+  }
+
+  // Rama D: Pastores, Iglesias y Fechas en Vivo ($15,000 MXN)
+  if (isPastor) {
+    return `### Estrategia de Posicionamiento Pastoral & Booking ($15,000 MXN / Fecha)
+**Objetivo:** Generar confianza doctrinal y profesional en pastores para agendar Noches de Adoración y eventos (*Talento para Dios* / iglesias).
+**Buyer Persona:** Pastor Andrés (44 años · Líder Pastoral) | **Pilar 1/3:** Marca + Ministerio | **Canal:** ${platform}
+
+### 3 Opciones de Gancho (0–3s)
+- **Opción A (Propósito):** *"La música no es el destino, es el medio. Esto pasa cuando una congregación canta sin distracciones."*
+- **Opción B (Visión pastoral):** *"Un ministro de alabanza no sube a un escenario a ser visto; sube a servir a la iglesia local."*
+- **Opción C (Congregacional):** *"Escucha cómo cantó toda la iglesia en el coro de '${activeSong}'..."*
+
+### Guión Visual & Sonoro (Video Horizontal Facebook 3–4 min + Corte Reel 45s)
+1. **0–15s (Apertura):** Toma abierta de la congregación adorando junto a ti (evita planos egocéntricos; prioriza rostros de la iglesia cantando y adorando).
+2. **15s–2:30 (Ministración real):** Interpretación en vivo de **${activeSong}** con audio limpio directo de consola + ambiente de sala. Incluye una breve exhortación pastoral honesta entre puente y coro.
+3. **2:30–3:30 (Cierre de servicio):** Plano tranquilo hablando directo a cámara tras el evento: *"Nuestra esencia es el servicio y nuestra meta es la adoración. Si tu iglesia está preparando una noche de adoración o congreso de jóvenes, nos encantará servirles."*
+
+### Copy Optimizado para Facebook (Lectura Pastoral)
+> Creemos profundamente en la iglesia local. Antes que un concierto o un escenario, nuestra oración en cada ciudad es servir al cuerpo de Cristo con integridad, orden y excelencia musical.
+>
+> *"La esencia es el servicio y la meta es la adoración."*
+>
+> Compartimos este momento ministrando **${activeSong}** en vivo. Si eres pastor o líder de jóvenes y deseas llevar una **Noche de Adoración** (o clínica práctica para tu equipo de alabanza) a tu congregación este semestre, tenemos fechas abiertas y Rider Técnico listo para facilitar toda la logística.
+>
+> Escríbenos directo por WhatsApp o mensaje privado para recibir disponibilidad y dossier ministerial. 🙏🎸
+
+### Horario, Distribución & KPI
+- **Horario óptimo Facebook:** Domingo **18:30 hrs** o Miércoles **20:00 hrs** (cuando los pastores revisan contenido ministerial y planean actividades).
+- **Distribución extra:** Descarga un corte de 60 segundos comprimido para enviarlo en listas de difusión de WhatsApp a contactos de MAP Universidad e iglesias aliadas.
+- **KPI:** Clics al enlace de WhatsApp + mensajes preguntando por fechas y Rider Técnico.`;
+  }
+
+  // Rama E: Testimonio, Culiacán (12 años) & Heridas de Iglesia
+  if (isTestimony) {
+    return `### Estrategia de Conexión Profunda · Testimonio & Sanidad
+**Objetivo:** Conectar emocionalmente con jóvenes heridos por la religión y detonar Guardados + DMs sinceros.
+**Buyer Persona:** Mateo (23 años · El Adorador Herido) | **Pilar 1/3:** Comunitario (33.3%) | **Canal:** ${platform}
+
+### 3 Opciones de Gancho (0–3s)
+- **Opción A (Historia real):** *"A los 12 años en Culiacán vi de cerca lo que la adicción y el abandono hacen... y ahí entendí por qué hago música."*
+- **Opción B (Herida de iglesia):** *"A mí también me lastimaron dentro de la iglesia. Y tardé años en entender que Jesús no se parece a quien me juzgó."*
+- **Opción C (Honestidad radical):** *"Si dejaste de ir a la iglesia pero todavía buscas a Dios en silencio por las noches, este video es para ti."*
+
+### Guión Visual & Sonoro (40–50 segundos · Estética Oscura JE)
+1. **0–3s (Gancho):** Plano medio íntimo, ropa negra, lentes, fondo oscuro (\`#08080a\`) con luz cálida lateral y una taza de café sobre la mesa. Sin música aún (o solo un acorde sostenido muy suave de guitarra acústica de *${activeSong}*).
+2. **3–20s (Conflicto real):** *"Crecí en la iglesia y a los 12 años en Culiacán sentí el llamado a servir a los rotos. Pero siendo honesto, también viví heridas muy fuertes por parte de líderes. Hubo momentos donde pensé que no encajaba."*
+3. **20–38s (Giro hacia Jesús):** *"Ahí descubrí algo que cambió mi vida y mis canciones: la música no es el destino, es el medio. Jesús nunca te pidió fingir perfección para acercarte; Él sana justo donde otros señalaron."*
+4. **38–48s (Resolución musical):** Entra el coro orgánico de **${activeSong}** con guitarra acústica limpia mientras aparece en pantalla la frase: *"Vuelve sin miedo. Aquí no se juzga."*
+
+### Copy AIDA Listo para Publicar
+> A veces las heridas más difíciles de sanar son las que ocurren en los lugares que debían cuidarnos.
+>
+> Si hoy amas a Dios pero te cuesta confiar en las personas, quiero recordarte algo: **las fallas humanas nunca definen el corazón del Padre.** Mis canciones nacen justo en ese lugar —sin poses, sin religiosidad, solo un corazón honesto buscando volver a casa.
+>
+> Guarda este video para la noche en que la duda vuelva, o envíaselo a ese amigo que necesita escuchar esto hoy. 🕊️☕
+>
+> Escucha **${activeSong}** completa en el enlace de mi perfil.
+
+### Horario, CTA & Métrica A/B
+- **Horario óptimo:** Martes o Domingo a las **21:30 hrs (CDMX)** (franja emocional nocturna de Mateo).
+- **CTA:** *"Si estás atravesando un proceso de sanidad, comenta 🕊️ o escríbeme por DM — me encantaría orar por ti."*
+- **Experimento sugerido:** Prueba este guión con **guitarra de fondo desde el seg 0** vs. **voz en silencio los primeros 5 seg** en tu Laboratorio A/B.`;
+  }
+
+  // Rama F: Plan de Pauta Meta Ads ($8,500 MXN/mes)
+  if (isAds) {
+    return `### Distribución Estratégica de Pauta Meta Ads ($8,500 MXN / Mes)
+**Objetivo:** Maximizar crecimiento de seguidores calificados, oyentes en Spotify y leads para Cyborg Records / Iglesias.
+
+### Asignación de Presupuesto (Basada en tu Canvas 2026)
+1. **50% — $4,250 MXN · Alcance Frío & Retención (IG Reels / FB Reels):**
+   - **Piezas ganadoras:** Solo pautar Reels orgánicos que ya superaron **>65% retención a los 3s** y **>4% Guardados+Compartidos**.
+   - **Segmentación:** México, Colombia, Argentina, EE.UU. hispano (21–32 años), intereses en guitarra acústica, adoración íntima, música cristiana contemporánea.
+   - **Canciones ancla:** *Abba Padre* y *Mi Corazón - Acoustic Version*.
+2. **30% — $2,550 MXN · Retargeting a Spotify & Comunidad:**
+   - **Público tibio:** Personas que vieron el 50%+ de tus Reels o interactuaron con tu perfil en los últimos 30 días.
+   - **Objetivo:** Conversión a clic en Spotify + seguimiento de perfil.
+3. **20% — $1,700 MXN · Generación de Mensajes (DMs / WhatsApp):**
+   - **Anuncio A (IG):** Captación de artistas para producción musical en **Cyborg Records** ($10,000 MXN).
+   - **Anuncio B (FB):** Video en vivo dirigido a Pastores y líderes de iglesias (35–55 años) para fechas ($15,000 MXN).
+
+### Regla de Control Estadístico
+- No apagues ni escales ningún anuncio antes de acumular al menos **1,500–2,000 impresiones por variante**. Valida siempre el CTR y costo por resultado en tu **Laboratorio A/B** antes de mover presupuesto.`;
+  }
+
+  // Rama G: Campaña 7 días / Lanzamiento / Estrategia General Muy Específica
+  if (isCampaign) {
+    return `### Campaña Estratégica de 7 Días · "${activeSong}"
+**Audiencia Foco:** ${persona} | **Equilibrio:** Regla 1/3 (Marca · Educativo · Comunitario)
+
+- **Día 1 (Lunes · 20:00 · 1/3 Comunitario · IG Reel):** Historia real detrás de *${activeSong}*. Hook: *"Escribí esta canción la noche en que sentí que no tenía fuerzas para orar..."* (Meta: Guardados y DMs).
+- **Día 2 (Martes · 19:30 · 1/3 Educativo · IG Carrusel 7 slides):** *"Cómo logré el sonido íntimo de guitarra en ${activeSong} (acordes + mic + Logic Pro)"*. Dirigido a David + mención sutil a Cyborg Records.
+- **Día 3 (Miércoles · 21:00 · 1/3 Marca · IG + FB Reel):** Versión acústica en una sola toma, fondo oscuro \`#08080a\`, luz cálida lateral, letra en tipografía limpia. CTA: *"Guárdalo para tu devocional de hoy."*
+- **Día 4 (Jueves · 19:00 · Stories Interactivas):** 4 Stories mostrando fragmentos del proceso + encuesta emocional + link directo a Spotify.
+- **Día 5 (Viernes · 20:30 · 1/3 Marca · Reel Estético para Sofía):** Clip de 18 seg ultra-limpio del verso más poderoso de *${activeSong}* con texto minimalista diseñado para ser compartido en Stories.
+- **Día 6 (Sábado · 18:00 · Facebook Video 3 min):** Enfoque congregacional/pastoral explicando la letra y tocando la canción completa para conectar con líderes de iglesia.
+- **Día 7 (Domingo · 21:30 · 1/3 Comunitario · Live / Sesión Acústica 15 min):** Café, guitarra y conversación honesta respondiendo peticiones de oración de la semana + cierre cantando *${activeSong}*.
+
+### Meta Cuantitativa de la Semana
+- **Meta de Guardados + Compartidos:** >4.5% sobre alcance total (evalúa cada pieza en la Calculadora de Salud Algorítmica).
+- **Prueba A/B clave:** Compara el rendimiento de Día 1 (Narrativa personal) vs. Día 3 (Música directa desde el seg 0) para definir el formato ganador de la semana 2.`;
+  }
+
+  // Rama H: Respuesta estratégica personalizada para cualquier consulta específica
+  return `### Estrategia de Contenido a Medida · "${activeSong}"
+**Consulta analizada:** *"${rawQuery}"*
+**Buyer Persona:** ${persona} | **Canal:** ${platform} | **Pilar 1/3:** Marca + Comunidad
+
+### 3 Opciones de Gancho (Primeros 3 Segundos)
+1. **Emocional / Directo:** *"Para el que hoy necesita recordar que Dios no está enojado contigo..."*
+2. **Contraste de Marca:** *"La música no es el destino, es el medio. Por eso grabamos '${activeSong}' así de cruda y honesta."*
+3. **Pregunta de Retención:** *"¿Qué le dirías a Dios hoy si supieras que nadie te va a juzgar?"*
+
+### Guión Visual & Sonoro (30–40 seg)
+- **Encuadre y Luz:** Plano medio sobrio sobre fondo oscuro (\`#08080a\`), vestimenta negra, lentes, luz cálida lateral que resalte la guitarra acústica.
+- **0–3s:** Texto blanco hueso (\`#E2E4E3\`) centrado en pantalla + mirada sincera o primer rasgueo cálido sin intro larga.
+- **3–25s:** Desarrolla el mensaje central de tu consulta en lenguaje cotidiano (cero jerga religiosa acartonada), enlazándolo naturalmente con el coro de **${activeSong}**.
+- **25–35s:** Cierre calmado invitando a una acción específica de alto valor (guardar, compartir en Close Friends o escribir por DM).
+
+### Copy AIDA Listo para Publicar
+> A veces buscamos respuestas complicadas cuando lo único que el corazón necesita es un espacio seguro para respirar y volver a Jesús.
+>
+> Con **${activeSong}** quise capturar justo ese momento: fe sin máscaras, música orgánica y la certeza de que la esencia es el servicio y la meta es la adoración.
+>
+> Guarda este video para volver a él esta semana o compártelo con alguien que necesite paz hoy. Escúchala completa en Spotify (link en bio). 🎸🕊️
+
+### Horario, KPI & Siguiente Paso
+- **Mejor horario:** **20:30 – 21:30 hrs (CDMX)** (pico de conexión íntima en Instagram/Facebook).
+- **Métrica a vigilar:** Ratio \`(Guardados + Compartidos) / Alcance ≥ 3.5%\` y retención a los 3s \`≥ 65%\`.
+- *¿Quieres que afinemos esta idea? Pídeme **"dame 5 ganchos alternativos"**, **"adáptalo a Stories"**, **"hazlo campaña de 7 días"** o **"enfócalo a Pastores / Cyborg Records"*.`;
 }
 

@@ -11,6 +11,7 @@ import os
 import json
 import urllib.request
 import urllib.parse
+import urllib.error
 import base64
 
 PORT = 3000
@@ -137,9 +138,80 @@ def check_meta_status():
             "keySnippet": META_API_KEY[:8] + "..." + META_API_KEY[-6:]
         }
 
+def proxy_ai_chat(payload):
+    provider = payload.get("provider", "meta")
+    messages = payload.get("messages", [])
+
+    if provider == "meta":
+        api_key = payload.get("apiKey") or META_API_KEY
+        if not api_key:
+            return 400, {"error": "No se encontró META_API_KEY configurada en meta_config.json."}
+        req_body = json.dumps({
+            "model": "muse-spark-1.3",
+            "messages": messages,
+            "temperature": 0.75
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.meta.ai/v1/chat/completions",
+            data=req_body,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                reply = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                return 200, {"reply": reply, "provider": "meta"}
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode("utf-8", errors="ignore")
+            try:
+                err_json = json.loads(err_body)
+                err_code = err_json.get("error", {}).get("code", "")
+                if err_code == "billing_not_configured":
+                    return 402, {"error": "Tu cuenta de Meta AI aún requiere activar facturación en dev.meta.ai/billing/?team_id=2505415289983948"}
+                return he.code, {"error": err_json.get("error", {}).get("message", err_body)}
+            except Exception:
+                return he.code, {"error": err_body or str(he)}
+        except Exception as e:
+            return 500, {"error": str(e)}
+
+    return 400, {"error": f"Proveedor no soportado en proxy local: {provider}"}
+
 class CustomHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRECTORY, **kwargs)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.end_headers()
+
+    def do_POST(self):
+        if self.path == "/api/chat":
+            try:
+                content_length = int(self.headers.get("Content-Length", 0))
+                raw_body = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+                payload = json.loads(raw_body)
+                status_code, res_data = proxy_ai_chat(payload)
+                self.send_response(status_code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps(res_data).encode("utf-8"))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode("utf-8"))
+        else:
+            self.send_response(404)
+            self.end_headers()
 
     def do_GET(self):
         if self.path == "/api/spotify/sync":
