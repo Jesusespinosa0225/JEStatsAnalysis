@@ -443,10 +443,10 @@ const contentPillarsDB = {
       badge: "1/3 EDUCATIVO & PRODUCCIÓN",
       format: "Reel Pantalla Dividida (Logic Pro / Estudio)",
       hook: '"3 errores que hacen que tu canción de alabanza suene saturada o sin brillo..."',
-      script: 'Muestra tu sesión de Logic Pro / Pro Tools en Cyborg Records. 1) Graves acumulados en la guitarra acústica por debajo de 100Hz. 2) Reverberación excesiva que ahoga el mensaje de la voz. 3) Progresiones de 4 acordes repetitivos sin dinámicas armónicas.',
+      script: 'Muestra tu sesión de Logic Pro / Pro Tools en tu estudio. 1) Graves acumulados en la guitarra acústica por debajo de 100Hz. 2) Reverberación excesiva que ahoga el mensaje de la voz. 3) Progresiones de 4 acordes repetitivos sin dinámicas armónicas.',
       caption: 'La excelencia técnica no es vanidad; es ofrecerle lo mejor al Rey. Como productor musical, mi pasión es que cada canción que nace en un devocional íntimo llegue a las plataformas sonando con la máxima calidad y unción.<br><br>¿Estás por grabar tu próximo proyecto ministerial? Escríbeme al DM y te doy feedback de tu maqueta. 🎚️🎙️',
       cta: '"Mándame tu demo por mensaje directo (DM) y lo escuchamos."',
-      hashtags: '#ProduccionMusical #HomeStudio #CyborgRecords #MezclaYMaster #MusicosCristianos'
+      hashtags: '#ProduccionMusical #HomeStudio #EstudioDeGrabacion #MezclaYMaster #MusicosCristianos'
     },
     {
       badge: "1/3 EDUCATIVO & PRODUCCIÓN",
@@ -969,8 +969,8 @@ IDENTIDAD Y ESENCIA DE MARCA:
 
 BUSINESS MODEL CANVAS 2026:
 - Público foco: Jóvenes y adultos hispanohablantes (22-30 años) con poca interacción con la iglesia o heridos por cultura religiosa condenatoria.
-- Alianzas: MAP Universidad, Cyborg Records, Talento para Dios, Iglesias.
-- Servicios y estructura económica: Producción musical ($10,000 MXN por canción en Cyborg Records), Conciertos / Noches de Adoración ($15,000 MXN por fecha, con Rider Técnico profesional), Presupuesto de marketing/pauta ($8,500 MXN/mes).
+- Alianzas: MAP Universidad, Talento para Dios, Iglesias.
+- Servicios y estructura económica: Producción musical en su estudio propio ($10,000 MXN por canción; IMPORTANTE: su estudio todavía NO tiene nombre comercial, así que refiérete siempre a él como "tu estudio" o "estudio de producción" sin inventarle ni asignarle nombre), Conciertos / Noches de Adoración ($15,000 MXN por fecha, con Rider Técnico profesional), Presupuesto de marketing/pauta ($8,500 MXN/mes).
 
 DISCOGRAFÍA OFICIAL (Spotify):
 1. "Abba Padre" (4:41) — Ideal para Mateo (Adoración íntima, sanidad del corazón).
@@ -980,7 +980,7 @@ DISCOGRAFÍA OFICIAL (Spotify):
 
 BUYER PERSONAS 360°:
 - Mateo (23 años, El Adorador Herido): Consume IG Reels de noche (22:00-01:00) con audífonos, guarda devocionales en silencio, manda DMs cuando algo lo quiebra.
-- David (27 años, Músico & Líder de Alabanza): Busca acordes/voicings, tips de Logic Pro, producción en Cyborg Records y canciones tocables en iglesia.
+- David (27 años, Músico & Líder de Alabanza): Busca acordes/voicings, tips de Logic Pro, producción musical en tu estudio y canciones tocables en iglesia.
 - Sofía (21 años, Universitaria & Creativa): Sensible a la estética limpia, tipografía cuidada, frases breves y honestas para compartir en Stories.
 - Pastor Andrés (44 años, Líder Pastoral / Eventos): Vive en Facebook y WhatsApp, busca salmistas con doctrina sana, testimonio íntegro y video horizontal de 3-5 min en vivo para agendar fechas.
 
@@ -1045,7 +1045,7 @@ function initStrategyChat() {
     chatMessages.push({
       role: 'assistant',
       engine: 'Estratega JE',
-      text: `¡Hola Jesús! Soy tu **Consultor Creativo IA** entrenado con tu Manual de Marca, tu Canvas 2026, tus 4 Buyer Personas y tu discografía oficial en Spotify.\n\nDime exactamente qué quieres lograr hoy —por ejemplo, impulsar **Abba Padre**, atraer clientes de producción a **Cyborg Records**, conseguir fechas con **Pastores en Facebook**, o estructurar un guión vulnerable sobre tu historia— y te armo la estrategia lista para grabar.\n\n> Tip: Ya puedes chatear ahora mismo con el **Estratega JE Integrado**, o hacer clic en **"Conectar IA"** arriba para enlazar tu clave gratuita de **Google Gemini 2.5 Flash** o **Meta AI**.`,
+      text: `¡Hola Jesús! Soy tu **Consultor Creativo IA** entrenado con tu Manual de Marca, tu Canvas 2026, tus 4 Buyer Personas y tu discografía oficial en Spotify.\n\nDime exactamente qué quieres lograr hoy —por ejemplo, impulsar **Abba Padre**, atraer clientes de **producción musical a tu estudio**, conseguir fechas con **Pastores en Facebook**, o estructurar un guión vulnerable sobre tu historia— y te armo la estrategia lista para grabar.\n\n> Tip: Ya puedes chatear ahora mismo con el **Estratega JE Integrado**, o hacer clic en **"Conectar IA"** arriba para enlazar tu clave gratuita de **Google Gemini 2.5 Flash** o **Meta AI**.`,
       timestamp: formatChatTime(new Date())
     });
   }
@@ -1504,7 +1504,7 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
   else if (q.includes('marte')) song = 'Camino a Marte';
 
   // Detección de objetivo / tema
-  const isCyborg = /cyborg|producc|cliente|estudio|mezcla|logic|10,?000|productor/.test(q);
+  const isProduction = /producc|cliente|estudio|mezcla|logic|10,?000|productor/.test(q);
   const isPastor = /pastor|iglesia|evento|concierto|fecha|15,?000|rider|booking|facebook/.test(q);
   const isTestimony = /culiacan|testimonio|herida|vulnerable|iglesia.*herid|12 anos|mision|rechazo|religios/.test(q);
   const isCampaign = /7 dias|semana|campana|lanzamiento|calendario|plan|pre-?save|estrategia completa/.test(q);
@@ -1517,7 +1517,7 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
   if (!persona) {
     if (q.includes('mateo') || isTestimony || song === 'Abba Padre') {
       persona = 'Mateo (23 años · El Adorador Herido)';
-    } else if (q.includes('david') || isCyborg || q.includes('musico') || q.includes('acorde')) {
+    } else if (q.includes('david') || isProduction || q.includes('musico') || q.includes('acorde')) {
       persona = 'David (27 años · Músico & Líder de Alabanza)';
     } else if (q.includes('sofia') || q.includes('universit') || song === 'Mi Corazón - Acoustic Version' || song === 'Camino a Marte') {
       persona = 'Sofía (21 años · Universitaria & Creativa)';
@@ -1537,14 +1537,14 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
     else platform = 'Instagram Reels + Facebook Reels (9:16)';
   }
 
-  const activeSong = song || (isPastor ? 'Ven Jesús' : isCyborg ? 'Abba Padre (Sesión Logic Pro)' : lastLocalTopicContext.song);
+  const activeSong = song || (isPastor ? 'Ven Jesús' : isProduction ? 'Abba Padre (Sesión Logic Pro)' : lastLocalTopicContext.song);
 
   // Actualizar memoria de contexto local
   lastLocalTopicContext = {
     song: activeSong,
     persona,
     platform,
-    goal: isCyborg ? 'cyborg' : isPastor ? 'pastor' : isTestimony ? 'testimony' : isAds ? 'ads' : 'worship'
+    goal: isProduction ? 'production' : isPastor ? 'pastor' : isTestimony ? 'testimony' : isAds ? 'ads' : 'worship'
   };
 
   // Rama A: Solicitud de ganchos extra / retención
@@ -1554,7 +1554,7 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
 
 1. **Vulnerabilidad directa (Mateo):** *"Si llevas meses sin poder orar porque sientes que Dios está decepcionado contigo, escucha estos 20 segundos..."*
 2. **Ruptura de patrón (Testimonio):** *"Crecí en la iglesia, me hirieron líderes que admiraba, y casi dejo la música para siempre..."*
-3. **Autoridad técnica (David / Cyborg):** *"Este solo detalle en la guitarra acústica hace que tu canción suene íntima y no como worship genérico."*
+3. **Autoridad técnica (David / Producción):** *"Este solo detalle en la guitarra acústica hace que tu canción suene íntima y no como worship genérico."*
 4. **Estética + Emoción (Sofía):** *"POV: 11:30 PM, café caliente, audífonos puestos y una oración que no necesitaba palabras perfectas."*
 5. **Enfoque Pastoral (Pastor Andrés):** *"La música no es el destino, es el medio. Así suena cuando una iglesia canta sin espectáculo."*
 
@@ -1578,14 +1578,14 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
 - **Tasa de respuesta en DM y clics al sticker de Spotify** (meta: >4% sobre vistas de Story 1).`;
   }
 
-  // Rama C: Producción Musical / Cyborg Records ($10,000 MXN)
-  if (isCyborg) {
-    return `### Estrategia de Captación B2B · Producción Musical (Cyborg Records)
+  // Rama C: Producción Musical / Estudio ($10,000 MXN)
+  if (isProduction) {
+    return `### Estrategia de Captación B2B · Producción Musical (Estudio)
 **Objetivo:** Generar leads calificados para producción musical (**$10,000 MXN / canción**) sin sonar comercial.
 **Buyer Persona:** ${persona} | **Pilar 1/3:** Educativo (33.3%) | **Formato:** ${platform}
 
 ### 3 Opciones de Gancho (0–3s)
-- **Opción A (Antes/Después):** *"Así sonaba una nota de voz grabada en celular... y así terminó tras producirla en Cyborg Records."*
+- **Opción A (Antes/Después):** *"Así sonaba una nota de voz grabada en celular... y así terminó tras producirla en mi estudio."*
 - **Opción B (Error común):** *"Por qué tu canción cristiana suena 'plana' aunque tengas buena voz (y cómo lo arreglamos en Logic Pro)."*
 - **Opción C (Autoridad orgánica):** *"3 capas de guitarra acústica que transforman un coro íntimo en sonido de estudio profesional."*
 
@@ -1598,7 +1598,7 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
 ### Copy AIDA Listo para Publicar
 > Muchas canciones nacen en un cuarto con una guitarra y un celular, pero se quedan guardadas porque "no suenan profesionales".
 >
-> En **Cyborg Records** trabajamos con una sola filosofía: la técnica sirve al mensaje, nunca lo reemplaza. Cuidamos cada frecuencia para que tu canción mantenga su alma íntima pero compita con los estándares actuales de Spotify.
+> En mi estudio trabajamos con una sola filosofía: la técnica sirve al mensaje, nunca lo reemplaza. Cuidamos cada frecuencia para que tu canción mantenga su alma íntima pero compita con los estándares actuales de Spotify.
 >
 > ¿Tienes una canción guardada en tus notas de voz que necesita ver la luz este año?
 >
@@ -1676,7 +1676,7 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
   // Rama F: Plan de Pauta Meta Ads ($8,500 MXN/mes)
   if (isAds) {
     return `### Distribución Estratégica de Pauta Meta Ads ($8,500 MXN / Mes)
-**Objetivo:** Maximizar crecimiento de seguidores calificados, oyentes en Spotify y leads para Cyborg Records / Iglesias.
+**Objetivo:** Maximizar crecimiento de seguidores calificados, oyentes en Spotify y leads para producción musical / Iglesias.
 
 ### Asignación de Presupuesto (Basada en tu Canvas 2026)
 1. **50% — $4,250 MXN · Alcance Frío & Retención (IG Reels / FB Reels):**
@@ -1687,7 +1687,7 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
    - **Público tibio:** Personas que vieron el 50%+ de tus Reels o interactuaron con tu perfil en los últimos 30 días.
    - **Objetivo:** Conversión a clic en Spotify + seguimiento de perfil.
 3. **20% — $1,700 MXN · Generación de Mensajes (DMs / WhatsApp):**
-   - **Anuncio A (IG):** Captación de artistas para producción musical en **Cyborg Records** ($10,000 MXN).
+   - **Anuncio A (IG):** Captación de artistas para producción musical en tu estudio ($10,000 MXN).
    - **Anuncio B (FB):** Video en vivo dirigido a Pastores y líderes de iglesias (35–55 años) para fechas ($15,000 MXN).
 
 ### Regla de Control Estadístico
@@ -1700,7 +1700,7 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
 **Audiencia Foco:** ${persona} | **Equilibrio:** Regla 1/3 (Marca · Educativo · Comunitario)
 
 - **Día 1 (Lunes · 20:00 · 1/3 Comunitario · IG Reel):** Historia real detrás de *${activeSong}*. Hook: *"Escribí esta canción la noche en que sentí que no tenía fuerzas para orar..."* (Meta: Guardados y DMs).
-- **Día 2 (Martes · 19:30 · 1/3 Educativo · IG Carrusel 7 slides):** *"Cómo logré el sonido íntimo de guitarra en ${activeSong} (acordes + mic + Logic Pro)"*. Dirigido a David + mención sutil a Cyborg Records.
+- **Día 2 (Martes · 19:30 · 1/3 Educativo · IG Carrusel 7 slides):** *"Cómo logré el sonido íntimo de guitarra en ${activeSong} (acordes + mic + Logic Pro)"*. Dirigido a David + mención sutil a tus servicios de producción musical en estudio.
 - **Día 3 (Miércoles · 21:00 · 1/3 Marca · IG + FB Reel):** Versión acústica en una sola toma, fondo oscuro \`#08080a\`, luz cálida lateral, letra en tipografía limpia. CTA: *"Guárdalo para tu devocional de hoy."*
 - **Día 4 (Jueves · 19:00 · Stories Interactivas):** 4 Stories mostrando fragmentos del proceso + encuesta emocional + link directo a Spotify.
 - **Día 5 (Viernes · 20:30 · 1/3 Marca · Reel Estético para Sofía):** Clip de 18 seg ultra-limpio del verso más poderoso de *${activeSong}* con texto minimalista diseñado para ser compartido en Stories.
@@ -1738,6 +1738,6 @@ function generateLocalStrategicReply(rawQuery, ctxPersona, ctxPlatform) {
 ### Horario, KPI & Siguiente Paso
 - **Mejor horario:** **20:30 – 21:30 hrs (CDMX)** (pico de conexión íntima en Instagram/Facebook).
 - **Métrica a vigilar:** Ratio \`(Guardados + Compartidos) / Alcance ≥ 3.5%\` y retención a los 3s \`≥ 65%\`.
-- *¿Quieres que afinemos esta idea? Pídeme **"dame 5 ganchos alternativos"**, **"adáptalo a Stories"**, **"hazlo campaña de 7 días"** o **"enfócalo a Pastores / Cyborg Records"*.`;
+- *¿Quieres que afinemos esta idea? Pídeme **"dame 5 ganchos alternativos"**, **"adáptalo a Stories"**, **"hazlo campaña de 7 días"** o **"enfócalo a Pastores / Producción musical"*.`;
 }
 

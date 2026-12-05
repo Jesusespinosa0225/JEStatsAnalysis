@@ -16,7 +16,7 @@ Construida bajo el principio de identidad de marca: *"La música no es el destin
 ### 2. Buyer Personas 360° (Modelado de Audiencia)
 Perfiles interactivos basados en el *Business Model Canvas* y el *Manual de Identidad*:
 * **Mateo (23 años) · El Adorador Herido:** Conexión con "Abba Padre" y guiones nocturnos de intimidad acústica sin juicio ni condenación.
-* **David (27 años) · Músico & Director de Alabanza:** Acordes ricos, voicings abiertos y cliente potencial de producción musical en Cyborg Records.
+* **David (27 años) · Músico & Director de Alabanza:** Acordes ricos, voicings abiertos y cliente potencial de producción musical en tu estudio.
 * **Sofía (21 años) · La Universitaria Sensible:** Estética visual cuidada, citas reflexivas y amplificación orgánica en Stories.
 * **Pastor Andrés (44 años) · Líder Pastoral / Eventos:** Difusión congregacional en Facebook, congresos y noches de adoración.
 
